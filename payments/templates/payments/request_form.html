@@ -1,0 +1,17 @@
+{% extends "payments/base.html" %}{% block content %}<h1>New payment request</h1>
+<form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
+<div class="grid">
+<p><label>Budget line</label><select name="line" required>{% for l in lines %}<option value="{{ l.pk }}">{{ l }}</option>{% endfor %}</select></p>
+<p><label>Month</label><input name="period" value="{{ period }}" pattern="\d{4}-\d{2}"></p>
+<p><label>Type</label><select name="kind">{% for v, t in kinds %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select></p>
+<p><label>Method</label><select name="method">{% for v, t in methods %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select></p>
+<p><label>Payee / advance holder</label><select name="payee">{% for p in people %}<option value="{{ p.pk }}">{{ p }}</option>{% endfor %}</select></p>
+<p><label>…or a new payee</label><input name="new_payee" placeholder="Name"></p>
+<p><label>Amount (LKR)</label><input name="amount" required inputmode="decimal"></p>
+<p><label>Payment needed by</label><input type="date" name="requested_date"></p>
+</div>
+<p><label>Purpose</label><input name="purpose" required></p>
+{% if advances %}<p><label>Excess claim for advance (reimbursements only)</label><select name="linked_advance"><option value="">—</option>{% for a in advances %}<option value="{{ a.pk }}">{{ a.reference }} – {{ a.purpose }}</option>{% endfor %}</select></p>{% endif %}
+<p><label>Bill, quote or receipt photos (up to 3+)</label><input type="file" name="files" multiple accept="image/*,application/pdf" capture="environment"></p>
+<p class="small muted">{% if ai %}Photos are read by AI to pre-fill and check the figures; you confirm them.{% else %}AI reading is off in this demo (no API key).{% endif %} A reference number is issued on submit.</p>
+<button class="btn">Submit</button></form>{% endblock %}

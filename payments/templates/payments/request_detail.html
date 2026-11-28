@@ -1,0 +1,47 @@
+{% extends "payments/base.html" %}{% load money %}{% block content %}
+<div class="actions" style="justify-content:space-between"><h1>{{ req.reference }} · {{ req.purpose }}</h1>
+<span><span class="badge b-{{ req.status }}">{{ req.get_status_display }}</span> <a class="btn ghost sm" href="{% url 'voucher' req.pk %}">Voucher</a></span></div>
+<div class="card"><div class="grid small">
+<div><label>Budget line</label><div>{{ req.line }} · {{ req.period }}</div></div><div><label>Type</label><div>{{ req.get_kind_display }} · {{ req.get_method_display }}</div></div>
+<div><label>Payee</label><div>{{ req.payee }}</div></div><div><label>Amount</label><div><b>LKR {{ req.amount|num }}</b></div></div>
+<div><label>Requested by</label><div>{{ req.requester.get_full_name|default:req.requester }}</div></div><div><label>Needed by / scheduled</label><div>{{ req.requested_date|default:"—" }} / {{ req.scheduled_date|default:"—" }}</div></div>
+{% if req.linked_advance %}<div><label>Excess claim for</label><div><a href="{% url 'request_detail' req.linked_advance.pk %}">{{ req.linked_advance.reference }}</a></div></div>{% endif %}
+</div>
+<div class="stats" style="margin-top:.8rem"><div class="stat"><div class="k">Approved</div><div class="v">{{ pos.approved|num }}</div></div><div class="stat"><div class="k">Paid</div><div class="v">{{ pos.paid|num }}</div></div><div class="stat"><div class="k">Reserved</div><div class="v">{{ pos.reserved|num }}</div></div><div class="stat"><div class="k">Available / projected</div><div class="v {% if pos.projected|neg %}neg{% endif %}">{{ pos.available|num }} / {{ pos.projected|num }}</div></div></div>
+{% if req.over_budget %}<div class="alert">Over budget by LKR {{ req.over_budget|num }} – needs the Treasurer.</div>{% endif %}
+{% if req.exception_reason %}<div class="alert warn">Treasurer exception needed: {{ req.exception_reason }}</div>{% endif %}
+{% if req.missing_docs_note %}<div class="alert warn">Pending Documentation: {{ req.missing_docs_note }}</div>{% endif %}
+{% if req.status == 'approving' %}<p class="small muted">Route still to go: {{ req.route|join:" → " }}</p>{% endif %}
+</div>
+
+{% if can_decide %}<div class="card" style="border-color:#f59e0b"><h2 style="margin-top:0">Your decision ({{ req.route.0 }})</h2>
+<form method="post">{% csrf_token %}<p><textarea name="comment" rows="2" placeholder="Comment (needed to clarify or reject)"></textarea></p>
+<div class="actions"><button class="btn ok" formaction="{% url 'request_action' req.pk 'approve' %}">Approve</button><button class="btn warn" formaction="{% url 'request_action' req.pk 'clarify' %}">Clarify</button><button class="btn bad" formaction="{% url 'request_action' req.pk 'reject' %}">Reject</button></div></form></div>{% endif %}
+
+{% if is_requester and req.status == 'clarify' %}<div class="card"><h2 style="margin-top:0">Answer the approver</h2>
+<form method="post" action="{% url 'request_action' req.pk 'respond' %}">{% csrf_token %}<p><textarea name="response" rows="2"></textarea></p><p><label>Change amount (optional)</label><input name="new_amount"></p><button class="btn">Send back</button></form></div>{% endif %}
+
+{% if finance and req.status == 'reserved' or finance and req.status == 'pending_docs' %}<div class="card"><h2 style="margin-top:0">Finance verification</h2>
+<div class="actions">{% if not req.originals_received %}<form method="post" action="{% url 'request_action' req.pk 'originals' %}">{% csrf_token %}<button class="btn ghost">Paper originals received ✓</button></form>{% else %}<span class="badge b-paid">Originals matched</span>{% endif %}
+<form method="post" action="{% url 'request_action' req.pk 'ready' %}">{% csrf_token %}<button class="btn ok">Complete – queue for payment run</button></form></div>
+<form method="post" action="{% url 'request_action' req.pk 'pending_docs' %}" class="actions" style="margin-top:.6rem">{% csrf_token %}<input name="note" placeholder="What is missing, e.g. original electricity bill" style="flex:1"><button class="btn warn">Pending Documentation</button></form></div>{% endif %}
+{% if finance and req.status == 'failed' %}<div class="card"><form method="post" action="{% url 'request_action' req.pk 'requeue' %}">{% csrf_token %}<button class="btn">Corrected – re-queue</button></form></div>{% endif %}
+
+{% if req.kind == 'advance' and req.status == 'paid' %}<div class="card"><h2 style="margin-top:0">Settlement</h2>
+{% if settlement %}<p>Spent LKR {{ settlement.spent|num }} · returned LKR {{ settlement.cash_returned|num }} {% if settlement.return_reference %}(slip {{ settlement.return_reference }}){% endif %} · <span class="badge">{{ settlement.get_status_display }}</span>{% if settlement.qb_posting_ref %} · QuickBooks {{ settlement.qb_posting_ref }}{% endif %}</p>
+{% if settlement.excess %}<div class="alert warn">Excess LKR {{ settlement.excess|num }} must be claimed as a separate reimbursement linked to this advance.{% for c in excess_claims %} Claimed: <a href="{% url 'request_detail' c.pk %}">{{ c.reference }}</a> ({{ c.get_status_display }}).{% endfor %}</div>{% endif %}{% endif %}
+{% if is_requester and not settlement or is_requester and settlement.status == 'returned' %}
+<form method="post" action="{% url 'request_action' req.pk 'settle' %}" class="grid">{% csrf_token %}<p><label>Spent</label><input name="spent" required></p><p><label>Cash returned</label><input name="cash_returned" value="0"></p><p><label>Cashier receipt / deposit slip</label><input name="return_reference"></p><p><label>Notes</label><input name="notes"></p><p><button class="btn">Submit settlement</button></p></form>{% endif %}
+{% if is_head and settlement.status == 'submitted' %}<form method="post" class="actions">{% csrf_token %}<input name="comment" placeholder="Comment" style="flex:1"><button class="btn ok" formaction="{% url 'request_action' req.pk 'settle_ok' %}">Approve use of funds</button><button class="btn warn" formaction="{% url 'request_action' req.pk 'settle_back' %}">Return</button></form>{% endif %}
+{% if finance and settlement.status == 'head_ok' %}<form method="post" action="{% url 'request_action' req.pk 'settle_close' %}" class="actions">{% csrf_token %}<input name="qb_ref" placeholder="QuickBooks posting reference" style="flex:1"><button class="btn ok">Paper matched, posted – close</button></form>{% endif %}
+</div>{% endif %}
+
+{% if open_advances %}<div class="card"><h2 style="margin-top:0">Other open advances for {{ req.payee }} (all cost centres)</h2>{% include "payments/_req_rows.html" with reqs=open_advances %}</div>{% endif %}
+
+<div class="card"><h2 style="margin-top:0">Evidence</h2>{% for a in req.attachments.all %}<div><a href="{{ a.file.url }}">{{ a.filename }}</a> <span class="small muted">{{ a.uploaded_at|date:"j M H:i" }}</span>{% if a.ai_data.total_amount %} <span class="small">AI read: {{ a.ai_data.vendor_name }} · {{ a.ai_data.total_amount }}</span>{% endif %}</div>{% empty %}<p class="muted small">No files yet.</p>{% endfor %}
+<form method="post" enctype="multipart/form-data" action="{% url 'request_action' req.pk 'upload' %}" class="actions" style="margin-top:.5rem">{% csrf_token %}<input type="file" name="files" multiple style="flex:1"><button class="btn ghost sm">Upload</button></form></div>
+
+<div class="card"><h2 style="margin-top:0">Decisions and history</h2><table class="small">{% for d in req.decisions.all %}<tr><td>{{ d.at|date:"j M H:i" }}</td><td>{{ d.role }}</td><td>{{ d.decision }}</td><td>{{ d.by }}</td><td>{{ d.comment }}<div class="muted">saw available {{ d.snapshot.available|num }}</div></td></tr>{% endfor %}
+{% for a in req.audit.all %}<tr><td>{{ a.at|date:"j M H:i" }}</td><td colspan="2">{{ a.action }}</td><td>{{ a.actor }}</td><td>{{ a.message }}</td></tr>{% endfor %}</table></div>
+{% if is_requester and req.status in 'approving,clarify,exception,reserved,pending_docs,ready' %}<form method="post" action="{% url 'request_action' req.pk 'cancel' %}" class="actions no-print">{% csrf_token %}<input name="reason" placeholder="Reason" style="flex:1"><button class="btn bad sm">Cancel request</button></form>{% endif %}
+{% endblock %}

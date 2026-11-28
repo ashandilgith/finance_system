@@ -1,0 +1,4 @@
+{% extends "payments/base.html" %}{% block content %}
+<div class="card" style="max-width:380px;margin:3rem auto"><h1>PCAG Payments</h1>
+<form method="post">{% csrf_token %}<p><label>Username</label><input name="username" autofocus></p><p><label>Password</label><input type="password" name="password"></p><button class="btn">Sign in</button></form>
+<p class="small muted">Demo users (password demo1234): heads <b>missions</b>, <b>youth</b>; requesters <b>ruth</b>, <b>daniel</b>; <b>pastor</b>, <b>treasurer</b>, <b>finance</b>, <b>accountant</b>, <b>ap</b>.</p></div>{% endblock %}

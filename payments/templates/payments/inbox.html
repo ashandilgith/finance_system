@@ -1,0 +1,2 @@
+{% extends "payments/base.html" %}{% block content %}<h1>Inbox</h1><p class="small muted">Email is simulated in this version: these are the messages each person would receive.</p>
+<div class="card"><table>{% for e in emails %}<tr><td class="small muted">{{ e.created_at|date:"j M H:i" }}</td><td><b>{{ e.subject }}</b><div class="small">{{ e.body|linebreaksbr }}</div></td></tr>{% empty %}<tr><td class="muted">No email yet.</td></tr>{% endfor %}</table></div>{% endblock %}

@@ -1,0 +1,32 @@
+{% load money %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}PCAG Payments{% endblock %}</title>
+<style>
+:root{--ink:#1f2933;--muted:#6b7280;--line:#e1e4e8;--brand:#14532d;--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif;color:var(--ink);background:#f6f7f9}
+header{background:var(--brand);color:#fff;display:flex;gap:1rem;align-items:center;padding:.6rem 1rem;flex-wrap:wrap}
+header a{color:#e7f3ea;text-decoration:none;padding:.3rem .55rem;border-radius:6px}header a:hover{background:rgba(255,255,255,.15)}
+header .brand{font-weight:700;color:#fff;margin-right:auto}.count{background:#facc15;color:#111;border-radius:9px;padding:0 .4rem;margin-left:.3rem;font-size:.8rem}
+main{max-width:1100px;margin:0 auto;padding:1rem}h1{font-size:1.35rem}h2{font-size:1.1rem;margin-top:1.4rem}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:1rem;margin:.8rem 0}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.45rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.78rem;text-transform:uppercase;color:var(--muted)}td.r,th.r{text-align:right}.neg{color:var(--bad);font-weight:600}
+.muted{color:var(--muted)}.small{font-size:.85rem}.badge{display:inline-block;border-radius:6px;padding:.05rem .45rem;font-size:.78rem;background:#eef2f7}
+.b-approving,.b-clarify,.b-exception,.b-pending_docs{background:#fef3c7;color:#92400e}.b-reserved,.b-ready,.b-in_batch{background:#dbeafe;color:#1e3a8a}
+.b-paid{background:#dcfce7;color:#166534}.b-rejected,.b-failed,.b-cancelled{background:#fee2e2;color:#991b1b}
+.btn{display:inline-block;border:0;border-radius:8px;padding:.5rem .9rem;font:inherit;cursor:pointer;background:var(--brand);color:#fff;text-decoration:none}
+.btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand)}.btn.ok{background:var(--ok)}.btn.warn{background:var(--warn)}.btn.bad{background:var(--bad)}.btn.sm{padding:.25rem .6rem;font-size:.85rem}
+input,select,textarea{width:100%;padding:.5rem;border:1px solid #c9d2dc;border-radius:8px;font:inherit;background:#fff}
+label{font-size:.85rem;color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.7rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}.stat{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:.5rem}.stat .k{font-size:.75rem;color:var(--muted);text-transform:uppercase}.stat .v{font-weight:700;font-size:1.1rem}
+.alert{border-radius:8px;padding:.6rem .8rem;margin:.6rem 0;background:#fee2e2}.alert.warn{background:#fef3c7}.alert.ok{background:#dcfce7}.actions{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+@media print{header,.no-print{display:none}body{background:#fff}}
+</style></head><body>
+{% if user.is_authenticated %}<header><span class="brand">PCAG Payments</span>
+<a href="{% url 'home' %}">Home</a><a href="{% url 'request_new' %}">+ Request</a>
+<a href="{% url 'approvals' %}">Approvals{% if approve_count %}<span class="count">{{ approve_count }}</span>{% endif %}</a>
+{% if is_finance %}<a href="{% url 'finance' %}">Finance</a>{% endif %}{% if sees_all %}<a href="{% url 'budgets' %}">Budgets</a>{% endif %}
+<a href="{% url 'requests' %}">Requests</a><a href="{% url 'inbox' %}">Inbox</a>
+<form method="post" action="{% url 'logout' %}" style="display:inline">{% csrf_token %}<button class="btn ghost sm">Sign out {{ user.username }}</button></form></header>{% endif %}
+<main>{% for m in messages %}<div class="alert {% if m.tags == 'success' %}ok{% endif %}">{{ m }}</div>{% endfor %}
+{% block content %}{% endblock %}</main></body></html>

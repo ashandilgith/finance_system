@@ -1,0 +1,9 @@
+{% extends "payments/base.html" %}{% load money %}{% block content %}
+<div class="actions" style="justify-content:space-between"><h1>Budgets for {{ period }}</h1><a class="btn" href="{% url 'request_new' %}">+ New request</a></div>
+{% for c, lines in centres %}<div class="card"><h2 style="margin-top:0">{{ c }}</h2>
+<table><thead><tr><th>Budget line</th><th class="r">Approved</th><th class="r">Paid</th><th class="r">Reserved</th><th class="r">Available</th><th class="r">In approval</th><th class="r">Projected</th></tr></thead><tbody>
+{% for l, p in lines %}<tr><td>{{ l.name }}</td><td class="r">{{ p.approved|num }}</td><td class="r">{{ p.paid|num }}</td><td class="r">{{ p.reserved|num }}</td><td class="r {% if p.available|neg %}neg{% endif %}"><b>{{ p.available|num }}</b></td><td class="r">{{ p.in_approval|num }}</td><td class="r {% if p.projected|neg %}neg{% endif %}">{{ p.projected|num }}</td></tr>{% endfor %}
+</tbody></table></div>{% empty %}<div class="card muted">You are not linked to a cost centre yet.</div>{% endfor %}
+{% if advances %}<div class="card"><h2 style="margin-top:0">Your open advances</h2>{% include "payments/_req_rows.html" with reqs=advances %}</div>{% endif %}
+<div class="card"><h2 style="margin-top:0">Your recent requests</h2>{% include "payments/_req_rows.html" with reqs=mine %}</div>
+{% endblock %}

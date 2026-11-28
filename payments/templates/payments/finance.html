@@ -1,0 +1,13 @@
+{% extends "payments/base.html" %}{% load money %}{% block content %}<h1>Finance</h1>
+<div class="card"><h2 style="margin-top:0">Verify: paper against digital</h2>{% include "payments/_req_rows.html" with reqs=to_verify %}</div>
+<div class="card"><h2 style="margin-top:0">Ready for a payment run</h2>
+<form method="post" action="{% url 'batch_create' %}">{% csrf_token %}<table><thead><tr><th></th><th>Ref</th><th>Payee</th><th>Method</th><th>Needed by</th><th class="r">Amount</th></tr></thead><tbody>
+{% for r in ready %}<tr><td><input type="checkbox" name="ids" value="{{ r.pk }}" checked style="width:auto"></td><td><a href="{% url 'request_detail' r.pk %}">{{ r.reference }}</a></td><td>{{ r.payee }}</td><td>{{ r.get_method_display }}</td><td>{{ r.requested_date|default:"—" }}</td><td class="r">{{ r.amount|num }}</td></tr>{% empty %}<tr><td colspan="6" class="muted">Nothing queued.</td></tr>{% endfor %}</tbody></table>
+{% if ready %}<div class="actions" style="margin-top:.6rem"><select name="method" style="width:auto">{% for v, t in methods %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select><input type="date" name="run_date" value="{{ today|date:'Y-m-d' }}" style="width:auto"><button class="btn">Create batch (Tue / Fri run)</button></div>{% endif %}</form></div>
+{% if failed %}<div class="card"><h2 style="margin-top:0">Failed or uncertain payments</h2>{% include "payments/_req_rows.html" with reqs=failed %}</div>{% endif %}
+<div class="card"><h2 style="margin-top:0">Batches</h2><table>{% for b in batches %}<tr><td><a href="{% url 'batch_detail' b.pk %}">{{ b }}</a></td><td>{{ b.get_status_display }}</td><td class="r">{{ b.signed_total|default:""|num }}</td></tr>{% empty %}<tr><td class="muted">No batches yet.</td></tr>{% endfor %}</table></div>
+<div class="card"><h2 style="margin-top:0">Advance settlements in progress</h2><table>{% for s in settlements %}<tr><td><a href="{% url 'request_detail' s.advance.pk %}">{{ s.advance.reference }}</a></td><td>{{ s.advance.payee }}</td><td>{{ s.get_status_display }}</td><td class="r">spent {{ s.spent|num }}</td></tr>{% empty %}<tr><td class="muted">None.</td></tr>{% endfor %}</table></div>
+<div class="card"><h2 style="margin-top:0">QuickBooks hand-off</h2><p class="small">{{ unexported }} confirmed payment(s) not yet exported. Each payment is exported once; settlements are posted in QuickBooks by hand.</p>
+<form method="post" action="{% url 'qb_export' %}">{% csrf_token %}<button class="btn">Create weekly export</button></form>
+<ul>{% for e in exports %}<li><a href="{% url 'qb_download' e.pk %}">Export {{ e.pk }}</a> – {{ e.created_at|date:"j M H:i" }}, {{ e.row_count }} rows, LKR {{ e.total|num }}</li>{% endfor %}</ul></div>
+{% endblock %}

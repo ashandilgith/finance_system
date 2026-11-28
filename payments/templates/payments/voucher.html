@@ -1,0 +1,6 @@
+{% extends "payments/base.html" %}{% load money %}{% block content %}
+<div class="card" style="max-width:720px;margin:auto"><div class="actions" style="justify-content:space-between"><h1>Payment voucher</h1><span style="font:700 1.6rem monospace;border:2px solid #111;padding:.2rem .6rem">{{ req.reference }}</span></div>
+<table><tr><th>Cost centre / line</th><td>{{ req.line }} · {{ req.period }}</td></tr><tr><th>Payee</th><td>{{ req.payee }}</td></tr><tr><th>Amount</th><td><b>LKR {{ req.amount|num }}</b> · {{ req.get_method_display }}</td></tr><tr><th>Purpose</th><td>{{ req.purpose }}</td></tr><tr><th>Requested by</th><td>{{ req.requester.get_full_name|default:req.requester }} on {{ req.created_at|date:"j M Y" }}</td></tr>
+{% for d in decisions %}<tr><th>{{ d.role }}</th><td>{{ d.decision }} – {{ d.by.get_full_name|default:d.by }} {{ d.at|date:"j M Y H:i" }}</td></tr>{% endfor %}</table>
+<p class="small muted">Staple the original bills behind this voucher. Finance ticks "originals received" against reference {{ req.reference }}.</p>
+<button class="btn no-print" onclick="window.print()">Print</button></div>{% endblock %}
